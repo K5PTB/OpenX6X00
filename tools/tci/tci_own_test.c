@@ -701,7 +701,7 @@ static void drive_scale(void) {
     check(param_f_get(cfg_pwr) == 10.0f && last.drive == 100, "100% on a modified battery is 10 W");
 }
 
-/* Listen only: tuning, the mode, filter, AGC, RIT, drive and a key are answered with the state as it is; nothing goes
+/* Listen only: tuning, the mode, filter, AGC, RIT, XIT, drive and a key are answered with the state as it is; nothing goes
  * to the LVGL thread and control stays where it is */
 static void listen_only(void) {
     const char *h;
@@ -710,10 +710,11 @@ static void listen_only(void) {
     ctl_claim(CTL_BROWSER, 0, "Shack PC", true);
     atomic_store(&trust_operate, false);
     say(A, "vfo:0,0,14074000;modulation:0,usb;rx_filter_band:0,100,3000;agc_mode:0,slow;rit_offset:0,100;");
-    say(A, "drive:0,80;trx:0,true,tci;");
+    say(A, "xit_offset:0,100;xit_enable:0,true;drive:0,80;trx:0,true,tci;");
     h = heard(A);
     check(strstr(h, "vfo:0,0,7074000;") && strstr(h, "modulation:0,lsb;") && strstr(h, "rx_filter_band:0,-2700,-300;")
-          && strstr(h, "agc_mode:0,fast;") && strstr(h, "rit_offset:0,0;") && strstr(h, "drive:0,")
+          && strstr(h, "agc_mode:0,fast;") && strstr(h, "rit_offset:0,0;") && strstr(h, "xit_offset:0,0;")
+          && strstr(h, "xit_enable:0,false;") && strstr(h, "drive:0,")
           && strstr(h, "trx:0,false;"), "each answered with the state");
     check(stub_run(-1) == 0 && !on_air() && ctl_holds(CTL_BROWSER, 0), "nothing done, control stays with the browser");
     atomic_store(&trust_operate, true);
@@ -743,7 +744,7 @@ static void dds_and_unknown(void) {
 }
 
 /* A question takes no control: a vfo without its frequency, a trx without true or false, the filter without its two
- * edges, the mode, AGC, RIT and drive without their value. Hamlib's TCI backend asks VFO:0,0; and TRX:0; at every
+ * edges, the mode, AGC, RIT, XIT and drive without their value. Hamlib's TCI backend asks VFO:0,0; and TRX:0; at every
  * poll: each is answered with the state, nothing is done, and the browser or the program that has control keeps it,
  * also during the asking client's own transmission, after it and during another's. What sets something takes
  * control as before, also a value the radio has already, and a trx true or false; Listen only asks the same */
@@ -763,11 +764,14 @@ static void questions_take_no_control(void) {
         {"agc_mode:0;", "agc_mode:0,fast;"},
         {"rit_enable:0;", "rit_enable:0,false;"},
         {"rit_offset:0;", "rit_offset:0,0;"},
+        {"xit_enable:0;", "xit_enable:0,false;"},
+        {"xit_offset:0;", "xit_offset:0,0;"},
         {"drive:0;", ""},                                           /* the stub's power as TCI's drive, below */
     };
     static const char *const sets[] = {     /* the second vfo sets the frequency the radio has by then */
         "vfo:0,0,14074000;", "vfo:0,0,14074000;", "modulation:0,usb;", "rx_filter_band:0,100,3000;",
-        "agc_mode:0,slow;", "rit_offset:0,100;", "rit_enable:0,false;", "drive:0,80;", "trx:0,false;",
+        "agc_mode:0,slow;", "rit_offset:0,100;", "rit_enable:0,false;", "xit_offset:0,100;",
+        "xit_enable:0,false;", "drive:0,80;", "trx:0,false;",
     };
     int         nq = sizeof(q) / sizeof(q[0]);
     const char *h;

@@ -167,6 +167,7 @@ def main():
     assert greeting[0].startswith("protocol:"), greeting[0]
     assert greeting[-2] == "start;", "the state ends with start;, the radio runs"
     assert "device:OpenX6X00;" in greeting
+    assert "xit_enable:0,false;" in greeting and "xit_offset:0,0;" in greeting, "XIT is told, as RIT is"
     assert any(g.startswith("vfo:0,0,") for g in greeting)
     assert any(g.startswith("modulation:0,") for g in greeting)
     assert any(g.startswith("rx_filter_band:0,") for g in greeting)
@@ -198,6 +199,28 @@ def main():
     print(ws.wait_text("rit_offset:0,-1500;"))
     ws.text("rit_enable:0,false;")
     print(ws.wait_text("rit_offset:0,0;"))
+    ws.text("xit_offset:0,120;")
+    print(ws.wait_text("xit_enable:0,true;"))
+    print(ws.wait_text("xit_offset:0,120;"))
+    ws.text("xit_enable:0,false;")
+    print(ws.wait_text("xit_offset:0,0;"))
+    ws.text("xit_offset:0,2000;")                     # clamped to BOARD_XIT_MAX
+    print(ws.wait_text("xit_offset:0,1500;"))
+    ws.text("xit_offset:0,-2000;")
+    print(ws.wait_text("xit_offset:0,-1500;"))
+    ws.text("xit_enable:0,false;")
+    print(ws.wait_text("xit_offset:0,0;"))
+    ws.text("xit_offset:0,250;")                      # RIT and XIT are apart: one leaves the other alone
+    print(ws.wait_text("xit_offset:0,250;"))
+    ws.text("rit_offset:0;")
+    print(ws.wait_text("rit_offset:0,0;"))
+    ws.text("rit_offset:0,-70;")
+    print(ws.wait_text("rit_offset:0,-70;"))
+    ws.text("xit_offset:0;")
+    print(ws.wait_text("xit_offset:0,250;"))
+    ws.text("rit_enable:0,false;xit_enable:0,false;")
+    print(ws.wait_text("rit_offset:0,0;"))
+    print(ws.wait_text("xit_offset:0,0;"))
     ws.text("drive:0,50;")
     print(ws.wait_text("drive:0,50;"))
 

@@ -41,11 +41,11 @@ struct ParamInt { int32_t v; };
 struct ParamFloat { float v; };
 struct ComputedParamInt { int32_t v; };
 
-static struct ParamInt         rit, key_speed = {15};
+static struct ParamInt         rit, xit, key_speed = {15};
 static struct ParamFloat       pwr = {5.0f};
 static struct ComputedParamInt freq = {7074000}, mode = {radio_mode_lsb}, agc = {radio_agc_fast}, flo = {300},
                                fhi = {2700};
-ParamInt         *cfg_rit = &rit, *cfg_key_speed = &key_speed;
+ParamInt         *cfg_rit = &rit, *cfg_xit = &xit, *cfg_key_speed = &key_speed;
 ParamFloat       *cfg_pwr = &pwr;
 ComputedParamInt *cfg_fg_freq = &freq, *cfg_cur_mode = &mode, *cfg_cur_agc = &agc, *cfg_cur_filter_low = &flo,
                  *cfg_cur_filter_high = &fhi;

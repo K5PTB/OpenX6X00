@@ -13,6 +13,6 @@ void    cparam_i_set(ComputedParamInt *p, int32_t value);
 bool    cfg_is_valid_hw_freq(int32_t freq);
 void    cfg_pwr_set(float watts);
 float   cfg_pwr_scale_max(void);
-extern ParamInt *cfg_rit, *cfg_key_speed;
+extern ParamInt *cfg_rit, *cfg_xit, *cfg_key_speed;
 extern ParamFloat *cfg_pwr;
 extern ComputedParamInt *cfg_fg_freq, *cfg_cur_mode, *cfg_cur_agc, *cfg_cur_filter_low, *cfg_cur_filter_high;

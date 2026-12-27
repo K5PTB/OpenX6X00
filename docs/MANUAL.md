@@ -10412,8 +10412,8 @@ the radio, hears it, keys it and sends CW with it.
   control of the radio the moment it tunes or keys, as the knob always did,
   unless someone is on the air. What it only asks takes no control and is
   answered with the state: `vfo:0,0;`, `trx:0;`, and `modulation`,
-  `rx_filter_band`, `agc_mode`, `rit_enable`, `rit_offset` or `drive`
-  without a value. Hamlib's TCI backend asks `VFO:0,0;` and `TRX:0;` at
+  `rx_filter_band`, `agc_mode`, `rit_enable`, `rit_offset`, `xit_enable`,
+  `xit_offset` or `drive` without a value. Hamlib's TCI backend asks `VFO:0,0;` and `TRX:0;` at
   every poll, so a program that polls through it leaves control with the
   browser or the program that has it. One that keys while it does not have
   control (it tuned nothing, or someone took control since) gives it back
@@ -10506,7 +10506,9 @@ the radio, hears it, keys it and sends CW with it.
   many are kept and as many of them as fit on its two lines.
 - What it carries: `vfo`, `modulation` (lsb, usb, cw, cwr, am, nfm, digl,
   digu), `rx_filter_band`, `agc_mode`, `rit_enable` / `rit_offset`,
-  `drive` ([TX power](#transmitting), 0-100 % from 0.1 W to 10 W or 8 W
+  `xit_enable` / `xit_offset` (each in Hz, -1500 to 1500; 0 is off, so
+  `rit_enable` and `xit_enable` false set it to 0, and true alone changes
+  nothing), `drive` ([TX power](#transmitting), 0-100 % from 0.1 W to 10 W or 8 W
   on the X6200 with external power, capped on a stock battery at 5 W
   from 50 % up on the X6100 and 62 % up on the X6200),
   `trx` (PTT; `trx:0,true,tci;` keys with the client's

@@ -195,7 +195,7 @@ typedef struct {
 
 /* What the clients are told; read from the radio every STATE_MS */
 typedef struct {
-    int32_t freq, mode, flo, fhi, agc, rit;
+    int32_t freq, mode, flo, fhi, agc, rit, xit;
     int     drive;
     int     wpm;        /* KEY Speed */
     bool    tx;
@@ -205,7 +205,7 @@ typedef struct {
 enum { SAID_NOTHING = 0, SAID_ONCE, SAID_NO };
 
 /* A command for the LVGL thread */
-typedef enum { C_FREQ, C_MODE, C_FILTER, C_AGC, C_RIT, C_DRIVE, C_WPM, C_KEY, C_UNKEY } cmd_id_t;
+typedef enum { C_FREQ, C_MODE, C_FILTER, C_AGC, C_RIT, C_XIT, C_DRIVE, C_WPM, C_KEY, C_UNKEY } cmd_id_t;
 
 typedef struct {
     cmd_id_t id;
@@ -850,6 +850,9 @@ static void apply_cmd(void *arg) {
         case C_RIT:
             param_i_set(cfg_rit, c->a);
             break;
+        case C_XIT:
+            param_i_set(cfg_xit, c->a);
+            break;
         case C_DRIVE:
             cfg_pwr_set(BOARD_PWR_MIN + c->a * (cfg_pwr_scale_max() - BOARD_PWR_MIN) / 100.0f);
             drive_set_store(c->a, param_f_get(cfg_pwr)); /* as the setting kept it */
@@ -941,6 +944,7 @@ static void state_read(rstate_t *s) {
     s->fhi   = cparam_i_get(cfg_cur_filter_high);
     s->agc   = cparam_i_get(cfg_cur_agc);
     s->rit   = param_i_get(cfg_rit);
+    s->xit   = param_i_get(cfg_xit);
     s->drive = drive_of(param_f_get(cfg_pwr));
     s->wpm   = param_i_get(cfg_key_speed);
     s->tx    = radio_get_state() != RADIO_RX || radio_get_modem();
@@ -988,6 +992,8 @@ static void send_greeting(client_t *c, const rstate_t *s) {
     client_textf(c, "agc_mode:0,%s;", agc_name(s->agc));
     client_textf(c, "rit_enable:0,%s;", s->rit ? "true" : "false");
     client_textf(c, "rit_offset:0,%d;", s->rit);
+    client_textf(c, "xit_enable:0,%s;", s->xit ? "true" : "false");
+    client_textf(c, "xit_offset:0,%d;", s->xit);
     client_text(c, "rx_enable:0,true;");
     client_text(c, "tx_enable:0,true;");
     client_text(c, "lock:0,false;");
@@ -1033,6 +1039,11 @@ static void state_follow(rstate_t *last, bool first) {
         if ((s.rit != 0) != (last->rit != 0))
             broadcastf("rit_enable:0,%s;", s.rit ? "true" : "false");
         broadcastf("rit_offset:0,%d;", s.rit);
+    }
+    if (s.xit != last->xit) {
+        if ((s.xit != 0) != (last->xit != 0))
+            broadcastf("xit_enable:0,%s;", s.xit ? "true" : "false");
+        broadcastf("xit_offset:0,%d;", s.xit);
     }
     if (s.drive != last->drive)
         broadcastf("drive:0,%d;", s.drive);
@@ -1645,6 +1656,7 @@ static void handle_cmd(int ci, char *line) {
      * state as it is, which is what the echo below does when nothing changes */
     bool rf = !strcmp(name, "vfo") || !strcmp(name, "modulation") || !strcmp(name, "rx_filter_band") ||
               !strcmp(name, "agc_mode") || !strcmp(name, "rit_enable") || !strcmp(name, "rit_offset") ||
+              !strcmp(name, "xit_enable") || !strcmp(name, "xit_offset") ||
               !strcmp(name, "drive") || !strcmp(name, "trx") || cw || speed;
     /* Ending its own transmission is never refused: the client that keyed unkeys whatever happened
      * to control (a knob took it) or to its trust (Listen only) since; refusing left the radio on
@@ -1680,6 +1692,8 @@ static void handle_cmd(int ci, char *line) {
         else if (!strcmp(name, "agc_mode")) client_textf(c, "agc_mode:0,%s;", agc_name(s.agc));
         else if (!strcmp(name, "rit_enable")) client_textf(c, "rit_enable:0,%s;", s.rit ? "true" : "false");
         else if (!strcmp(name, "rit_offset")) client_textf(c, "rit_offset:0,%d;", s.rit);
+        else if (!strcmp(name, "xit_enable")) client_textf(c, "xit_enable:0,%s;", s.xit ? "true" : "false");
+        else if (!strcmp(name, "xit_offset")) client_textf(c, "xit_offset:0,%d;", s.xit);
         else if (!strcmp(name, "drive")) client_textf(c, "drive:0,%d;", s.drive);
         else if (speed) client_textf(c, "%s:%d;", name, s.wpm);
         else client_textf(c, "trx:0,%s;", s.tx ? "true" : "false");
@@ -1733,6 +1747,17 @@ static void handle_cmd(int ci, char *line) {
             client_textf(c, "rit_offset:0,%d;", s.rit);
         else
             put_cmd(C_RIT, LV_CLAMP(-BOARD_RIT_MAX, r, BOARD_RIT_MAX), 0, false);
+    } else if (!strcmp(name, "xit_enable")) {
+        if (n >= 2 && !parse_bool(a[1]) && s.xit != 0)
+            put_cmd(C_XIT, 0, 0, false);
+        else
+            client_textf(c, "xit_enable:0,%s;", s.xit ? "true" : "false");
+    } else if (!strcmp(name, "xit_offset")) {
+        int32_t r = n >= 2 ? atoi(a[1]) : s.xit;
+        if (n < 2 || r == s.xit)
+            client_textf(c, "xit_offset:0,%d;", s.xit);
+        else
+            put_cmd(C_XIT, LV_CLAMP(-BOARD_XIT_MAX, r, BOARD_XIT_MAX), 0, false);
     } else if (!strcmp(name, "drive")) {
         int d = n >= 2 ? atoi(a[1]) : s.drive;
         if (n < 2 || d == s.drive)
@@ -1821,11 +1846,9 @@ static void handle_cmd(int ci, char *line) {
         client_text(c, "tx_enable:0,true;");
     } else if (!strcmp(name, "rx_enable")) {
         client_text(c, "rx_enable:0,true;");
-    } else if (!strcmp(name, "lock") || !strcmp(name, "split_enable") || !strcmp(name, "xit_enable") ||
+    } else if (!strcmp(name, "lock") || !strcmp(name, "split_enable") ||
                !strcmp(name, "tune") || !strcmp(name, "mute") || !strcmp(name, "rx_mute")) {
         client_textf(c, "%s:0,false;", name);
-    } else if (!strcmp(name, "xit_offset")) {
-        client_text(c, "xit_offset:0,0;");
     } else if (!strcmp(name, "volume") || !strcmp(name, "mon_volume")) {
         client_textf(c, "%s:0;", name);
     } else if (!strcmp(name, "rx_volume") || !strcmp(name, "rx_balance")) {
